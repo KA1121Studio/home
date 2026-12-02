@@ -18,6 +18,9 @@
 
 <script>
 function launchApp() {
+  // 元のページのドメイン（https://〇〇.onrender.com）を取得
+  const origin = window.location.origin;
+
   const appHTML = `
     <div id="app">
       <div id="toolbar">
@@ -33,17 +36,24 @@ function launchApp() {
   `;
 
   const appScript = `
-    const proxy = "/proxy?url=";
+    // 相対パスではなく絶対URLを指定
+    const proxy = "${origin}/proxy?url=";
     const historyStack = [];
     let historyIndex = -1;
 
     async function loadBobURL(url=null, pushHistory=true){
       if(!url) url = document.getElementById("url").value;
       if(!url) return alert("URLを入力してね");
+      if(!url.startsWith("http://") && !url.startsWith("https://")) {
+        url = "https://" + url;
+      }
       document.getElementById("spinner").style.display = "inline";
       try{
         const res = await fetch(proxy + encodeURIComponent(url));
         let html = await res.text();
+
+        // iframe(srcdoc)内の /proxy?url=... も正しく解決できるようにbaseタグを先頭に追加
+        html = '<base href="${origin}/">' + html;
 
         const iframe = document.getElementById("viewer");
         iframe.srcdoc = html;
@@ -72,7 +82,9 @@ function launchApp() {
               if(s.textContent) s.textContent=s.textContent.replace(/url\\(["']?(http[^"')]+)["']?\\)/g,(m,u)=>\`url(\${proxy+encodeURIComponent(u)})\`);
             });
           });
-          observer.observe(doc.body,{ childList:true, subtree:true });
+          if (doc.body) {
+            observer.observe(doc.body,{ childList:true, subtree:true });
+          }
         };
 
         if(pushHistory){
@@ -106,7 +118,7 @@ function launchApp() {
         button.toolbar-btn{padding:5px 10px;border-radius:5px;border:none;background:#4CAF50;color:white;cursor:pointer;font-size:14px;}
         button.toolbar-btn:hover{background:#45a049;}
         #spinner{display:none;margin-left:10px;}
-        #viewer{position:absolute;top:50px;left:0;right:0;bottom:0;border:none;width:100%;height:calc(100%-50px);}
+        #viewer{position:absolute;top:50px;left:0;right:0;bottom:0;border:none;width:100%;height:calc(100% - 50px);}
       </style>
     </head>
     <body>
