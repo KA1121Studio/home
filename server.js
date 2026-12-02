@@ -4,6 +4,8 @@ import { JSDOM } from "jsdom";
 
 const app = express();
 
+app.use(express.static(path.join(__dirname, "public")));
+
 // Puppeteerブラウザプール
 let browser;
 (async()=>{ 
